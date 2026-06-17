@@ -7,11 +7,29 @@ export const addEarlyBirdSchema = z.object({
     .describe("Booking confirmation number (6 characters)"),
   firstName: z.string().describe("Passenger first name"),
   lastName: z.string().describe("Passenger last name"),
+  confirm: z
+    .boolean()
+    .default(false)
+    .describe(
+      "If false (default), returns a preview and does NOT purchase. If true, purchases Early Bird Check-In (charges ~$15-25 per person per flight)."
+    ),
 });
 
 export type AddEarlyBirdInput = z.infer<typeof addEarlyBirdSchema>;
 
 export async function addEarlyBird(input: AddEarlyBirdInput) {
+  if (!input.confirm) {
+    return {
+      success: false,
+      preview: true,
+      requiresConfirmation: true,
+      confirmationNumber: input.confirmationNumber.toUpperCase(),
+      passengerName: `${input.firstName} ${input.lastName}`,
+      message:
+        "PREVIEW ONLY — nothing purchased. This will PURCHASE Early Bird Check-In (~$15-25 per person per flight) for this reservation. Re-call add_early_bird with confirm:true to execute.",
+    };
+  }
+
   const page = await getPage();
   await ensureLoggedIn(page);
 

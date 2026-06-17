@@ -1,6 +1,6 @@
 {
   "name": "@striderlabs/mcp-southwest",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for Southwest Airlines - search flights, manage bookings, check-in, and more via browser automation",
   "main": "build/index.js",
   "bin": {

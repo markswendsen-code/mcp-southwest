@@ -25,11 +25,32 @@ export const changeFlightSchema = z.object({
     .length(3)
     .optional()
     .describe("New destination airport code (if changing route)"),
+  confirm: z
+    .boolean()
+    .default(false)
+    .describe(
+      "If false (default), returns a preview and does NOT modify the booking. If true, proceeds into the change flow."
+    ),
 });
 
 export type ChangeFlightInput = z.infer<typeof changeFlightSchema>;
 
 export async function changeFlight(input: ChangeFlightInput) {
+  if (!input.confirm) {
+    return {
+      success: false,
+      preview: true,
+      requiresConfirmation: true,
+      confirmationNumber: input.confirmationNumber.toUpperCase(),
+      passengerName: `${input.firstName} ${input.lastName}`,
+      newDepartureDate: input.newDepartureDate ?? null,
+      newOriginAirport: input.newOriginAirport ?? null,
+      newDestinationAirport: input.newDestinationAirport ?? null,
+      message:
+        "PREVIEW ONLY — booking not modified. This will MODIFY your Southwest reservation; any fare difference may be charged. Re-call change_flight with confirm:true to proceed.",
+    };
+  }
+
   const page = await getPage();
 
   // Navigate to manage reservation
@@ -101,11 +122,11 @@ export async function changeFlight(input: ChangeFlightInput) {
     .catch(() => false);
 
   return {
-    success: true,
+    success: flightsAvailable,
     confirmationNumber: input.confirmationNumber.toUpperCase(),
     message: flightsAvailable
-      ? "Available flights for your change are now shown. Southwest charges no change fees — you only pay (or receive credit for) any fare difference."
-      : "Change flight page loaded. Please review available options.",
+      ? "Available flights for your change are now shown. Southwest charges no change fees — you only pay (or receive credit for) any fare difference. No change has been committed yet; complete it in the open session."
+      : "Could not confirm change options loaded — verify in your Southwest account before retrying.",
     noChangeFee: true,
     note: "Southwest Airlines never charges change fees. If the new fare is lower, you'll receive a travel fund credit. If higher, you pay the difference.",
     currentUrl: page.url(),

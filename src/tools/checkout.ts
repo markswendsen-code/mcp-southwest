@@ -27,11 +27,31 @@ export const checkoutSchema = z.object({
     .boolean()
     .default(false)
     .describe("Add Early Bird Check-In ($15-25 per person per flight)"),
+  confirm: z
+    .boolean()
+    .default(false)
+    .describe(
+      "If false (default), returns a preview and does NOT submit payment. If true, completes the purchase and charges the card."
+    ),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
 export async function checkout(input: CheckoutInput) {
+  if (!input.confirm) {
+    return {
+      success: false,
+      preview: true,
+      requiresConfirmation: true,
+      passengerName: `${input.firstName} ${input.lastName}`,
+      email: input.email,
+      cardLast4: input.cardNumber.slice(-4),
+      addEarlyBird: input.addEarlyBird,
+      message:
+        "PREVIEW ONLY — no payment submitted. This will CHARGE your card and book the selected Southwest flight. Re-call checkout with confirm:true to execute.",
+    };
+  }
+
   const page = await getPage();
 
   // Optionally log in
